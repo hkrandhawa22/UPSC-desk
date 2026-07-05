@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>UPSC Desk — Study Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1f2430;
+    --desk:#3a3226;
+    --paper:#efe9db;
+    --paper-dark:#e2dac6;
+    --rule:#c9bfa6;
+    --navy:#2b3f5c;
+    --rust:#b0512e;
+    --mustard:#c99a2e;
+    --moss:#5c6d4e;
+    --ok:#4c7a52;
+    --warn:#b0512e;
+    --muted:#7a7262;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--desk);
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(255,255,255,0.03), transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(255,255,255,0.02), transparent 40%);
+    color:var(--ink);
+    font-family:'Source Sans 3', sans-serif;
+    padding:28px 16px 60px;
+  }
+  .wrap{max-width:1040px;margin:0 auto;}
+  header.top{
+    display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px;
+    margin-bottom:22px; color:var(--paper);
+  }
+  header.top .title{font-family:'Lora',serif; font-weight:700; font-size:28px; letter-spacing:0.2px;}
+  header.top .title span{color:var(--mustard);}
+  header.top .subtitle{font-size:13px; color:#c9c2b2; margin-top:4px; font-family:'IBM Plex Mono',monospace;}
+  .countdowns{display:flex; gap:10px;}
+  .cd{
+    background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
+    border-radius:6px; padding:8px 14px; text-align:center; min-width:96px;
+  }
+  .cd .num{font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:600; color:var(--mustard);}
+  .cd .lbl{font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:#c9c2b2; margin-top:2px;}
+
+  .card{
+    background:var(--paper);
+    border-radius:4px;
+    box-shadow:0 8px 24px rgba(0,0,0,0.28), inset 0 0 0 1px rgba(0,0,0,0.04);
+    padding:22px 24px;
+    position:relative;
+    margin-bottom:20px;
+  }
+  .card::before{
+    content:""; position:absolute; left:0; top:14px; bottom:14px; width:3px; background:var(--rust); border-radius:2px;
+  }
+  .card.navy::before{background:var(--navy);}
+  .card.mustard::before{background:var(--mustard);}
+  .card.moss::before{background:var(--moss);}
+
+  .grid{display:grid; grid-template-columns:1.5fr 1fr; gap:20px;}
+  @media (max-width:800px){ .grid{grid-template-columns:1fr;} .countdowns{width:100%;} }
+
+  h2.section-title{
+    font-family:'Lora',serif; font-size:15px; text-transform:uppercase; letter-spacing:0.09em;
+    color:var(--navy); margin:0 0 14px 0; border-bottom:1px solid var(--rule); padding-bottom:8px;
+  }
+
+  .day-label{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--muted); margin-bottom:6px;}
+  .today-topic{font-family:'Lora',serif; font-size:22px; font-weight:600; color:var(--ink); margin:2px 0 4px;}
+  .today-source{font-size:13px; color:var(--muted); margin-bottom:14px;}
+  .tag{
+    display:inline-block; font-size:11px; font-family:'IBM Plex Mono',monospace; padding:2px 8px;
+    border-radius:20px; margin-right:6px; margin-bottom:6px; color:#fff;
+  }
+  .tag.economy{background:var(--moss);}
+  .tag.geography{background:#7a5a33;}
+  .tag.mih{background:var(--rust);}
+  .tag.wh{background:var(--navy);}
+  .tag.pii{background:#8a5a2e;}
+  .tag.art{background:var(--mustard); color:#3a2c00;}
+  .tag.revision{background:#5a4a6b;}
+
+  .btn{
+    font-family:'IBM Plex Mono',monospace; font-size:13px; border:none; padding:9px 16px; border-radius:4px;
+    cursor:pointer; background:var(--navy); color:#fff; transition:transform .1s ease, opacity .15s;
+  }
+  .btn:hover{opacity:0.9;}
+  .btn:active{transform:scale(0.97);}
+  .btn.secondary{background:transparent; border:1px solid var(--rule); color:var(--ink);}
+  .btn.rust{background:var(--rust);}
+  .btn:disabled{opacity:0.4; cursor:not-allowed;}
+
+  .week-row{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;}
+  .week-chip{
+    flex:1; min-width:78px; border:1px solid var(--rule); border-radius:4px; padding:8px 6px; text-align:center;
+    font-size:11px; background:var(--paper-dark);
+  }
+  .week-chip.done{background:var(--moss); color:#fff; border-color:var(--moss);}
+  .week-chip.current{border:2px solid var(--rust); background:#fff;}
+  .week-chip.test{background:var(--mustard); color:#3a2c00; border-color:var(--mustard);}
+  .week-chip .d{font-family:'IBM Plex Mono',monospace; font-weight:600;}
+  .week-chip .s{display:block; margin-top:3px; font-size:9.5px; text-transform:uppercase; letter-spacing:0.03em;}
+
+  .progress-row{margin-bottom:12px;}
+  .progress-row .lbl{display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:4px;}
+  .progress-row .lbl b{font-family:'IBM Plex Mono',monospace; font-weight:600;}
+  .bar-bg{background:var(--paper-dark); height:8px; border-radius:4px; overflow:hidden;}
+  .bar-fill{height:100%; background:var(--moss); border-radius:4px; transition:width .3s ease;}
+
+  .test-topic{
+    display:flex; justify-content:space-between; align-items:center; padding:10px 0;
+    border-bottom:1px dashed var(--rule); gap:14px; flex-wrap:wrap;
+  }
+  .test-topic .name{font-size:14px; max-width:55%;}
+  .test-topic input[type=range]{width:140px; accent-color:var(--rust);}
+  .test-topic .score-val{font-family:'IBM Plex Mono',monospace; width:34px; text-align:right; font-size:13px;}
+
+  .history-bar-row{display:flex; align-items:flex-end; gap:8px; height:110px; margin-top:6px;}
+  .hist-col{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%;}
+  .hist-col .bar{width:100%; border-radius:3px 3px 0 0; background:var(--navy);}
+  .hist-col .wk{font-size:9px; font-family:'IBM Plex Mono',monospace; margin-top:4px; color:var(--muted);}
+  .hist-col .val{font-size:10px; font-family:'IBM Plex Mono',monospace; margin-bottom:2px;}
+
+  .weak-pill{
+    display:inline-block; background:#f2e2da; color:var(--rust); border:1px solid var(--rust);
+    font-size:11.5px; padding:3px 9px; border-radius:20px; margin:3px 4px 0 0; font-family:'IBM Plex Mono',monospace;
+  }
+  .empty-note{font-size:13px; color:var(--muted); font-style:italic;}
+  .footer-note{color:#c9c2b2; font-size:11.5px; text-align:center; margin-top:26px; font-family:'IBM Plex Mono',monospace;}
+  .reset-link{color:#c9c2b2; text-decoration:underline; cursor:pointer; background:none; border:none; font-family:'IBM Plex Mono',monospace; font-size:11px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="title">UPSC <span>Desk</span></div>
+      <div class="subtitle">Everyday plan · weekly test · auto-adjusts to your scores</div>
+    </div>
+    <div class="countdowns">
+      <div class="cd"><div class="num" id="cd-prelims">—</div><div class="lbl">days to Prelims</div></div>
+      <div class="cd"><div class="num" id="cd-mains">—</div><div class="lbl">days to Mains</div></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="card" id="today-card">
+        <h2 class="section-title">Today's Session</h2>
+        <div id="today-body"></div>
+      </div>
+
+      <div class="card navy" id="test-card" style="display:none;">
+        <h2 class="section-title">Weekly Self-Test — rate your recall</h2>
+        <p class="empty-note" style="margin-top:-6px;">For each topic studied this week, drag to the score you'd honestly give yourself out of 100 (based on a quick self-quiz, revision recall, or a mock-test section). Anything under 60 gets automatically re-scheduled as a revision session.</p>
+        <div id="test-topics"></div>
+        <button class="btn rust" style="margin-top:14px;" onclick="submitWeeklyTest()">Submit & Adjust Plan</button>
+      </div>
+
+      <div class="card moss">
+        <h2 class="section-title">This Week</h2>
+        <div class="week-row" id="week-row"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card mustard">
+        <h2 class="section-title">Subject Progress</h2>
+        <div id="progress-body"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Weekly Score History</h2>
+        <div id="history-body"><p class="empty-note">No test scores yet — your first Sunday test will start the chart.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Materials mapped: Economy (4 parts) · Geography (4 parts) · Modern Indian History (2 parts) · World History (2 parts) · Post-Independence India · Art &amp; Culture.
+    Polity, Science &amp; Tech, Environment, CSAT and Current Affairs aren't in your uploaded set yet — add them and I'll fold them into the rotation.
+    <br><button class="reset-link" onclick="resetAll()">reset all progress</button>
+  </div>
+</div>
+
+<script>
+/* ---------- SYLLABUS DATA (derived from your uploaded materials) ---------- */
+const CHAPTERS = [
+ // Economy Part 1
+ {subject:"Economy",part:"Economy Part 1",name:"National Income Accounting",pages:20},
+ {subject:"Economy",part:"Economy Part 1",name:"Money and Banking",pages:33},
+ {subject:"Economy",part:"Economy Part 1",name:"Central Bank and Monetary Policy",pages:21},
+ {subject:"Economy",part:"Economy Part 1",name:"Fiscal Policy",pages:29},
+ {subject:"Economy",part:"Economy Part 1",name:"Inflation",pages:14},
+ {subject:"Economy",part:"Economy Part 1",name:"External Sector and Currency Exchange",pages:27},
+ {subject:"Economy",part:"Economy Part 1",name:"Capital Market",pages:19},
+ {subject:"Economy",part:"Economy Part 1",name:"Financial Institutions",pages:19},
+ {subject:"Economy",part:"Economy Part 1",name:"Financial Inclusion",pages:12},
+ // Economy Part 2
+ {subject:"Economy",part:"Economy Part 2",name:"Farm Subsidies and MSP",pages:22},
+ {subject:"Economy",part:"Economy Part 2",name:"PDS, Buffer Stocks and Food Security",pages:30},
+ {subject:"Economy",part:"Economy Part 2",name:"Economics of Animal Rearing",pages:21},
+ {subject:"Economy",part:"Economy Part 2",name:"Technology Mission",pages:12},
+ {subject:"Economy",part:"Economy Part 2",name:"Major Crops and Cropping Pattern",pages:27},
+ {subject:"Economy",part:"Economy Part 2",name:"Irrigation System",pages:22},
+ {subject:"Economy",part:"Economy Part 2",name:"Food Processing Industries",pages:37},
+ {subject:"Economy",part:"Economy Part 2",name:"Land Reforms in India",pages:18},
+ {subject:"Economy",part:"Economy Part 2",name:"E-Technology in the Aid of Farmers",pages:13},
+ {subject:"Economy",part:"Economy Part 2",name:"Storage, Transport and Marketing of Agri Produce",pages:33},
+ // Economy Part 3
+ {subject:"Economy",part:"Economy Part 3",name:"Mobilization of Resources",pages:10},
+ {subject:"Economy",part:"Economy Part 3",name:"Government Budgeting",pages:38},
+ {subject:"Economy",part:"Economy Part 3",name:"Economic Reforms",pages:25},
+ {subject:"Economy",part:"Economy Part 3",name:"Industrial Policy Changes",pages:26},
+ {subject:"Economy",part:"Economy Part 3",name:"Inclusive Growth",pages:39},
+ // Economy Part 4
+ {subject:"Economy",part:"Economy Part 4",name:"Unemployment",pages:12},
+ {subject:"Economy",part:"Economy Part 4",name:"Poverty and Inequality",pages:32},
+ {subject:"Economy",part:"Economy Part 4",name:"Infrastructure",pages:67},
+ {subject:"Economy",part:"Economy Part 4",name:"Investment Models",pages:37},
+
+ // Geography Part 1
+ {subject:"Geography",part:"Geography Part 1",name:"Universe and Solar System",pages:23},
+ {subject:"Geography",part:"Geography Part 1",name:"Interior of Earth",pages:11},
+ {subject:"Geography",part:"Geography Part 1",name:"Continental Drift & Seafloor Spreading",pages:21},
+ {subject:"Geography",part:"Geography Part 1",name:"Earthquake, Tsunami, Volcanic Activity, Landforms",pages:26},
+ {subject:"Geography",part:"Geography Part 1",name:"Mountain Building, Island Formation, Hotspot",pages:9},
+ {subject:"Geography",part:"Geography Part 1",name:"Rocks and Minerals",pages:7},
+ {subject:"Geography",part:"Geography Part 1",name:"Landform and Evolution",pages:36},
+ // Geography Part 2
+ {subject:"Geography",part:"Geography Part 2",name:"Composition and Structure of the Atmosphere",pages:8},
+ {subject:"Geography",part:"Geography Part 2",name:"Insolation and Earth's Heat Balance",pages:58},
+ {subject:"Geography",part:"Geography Part 2",name:"Precipitation and Related Phenomena",pages:17},
+ {subject:"Geography",part:"Geography Part 2",name:"Climate and World Climate Types",pages:32},
+ {subject:"Geography",part:"Geography Part 2",name:"Ocean Basics and Ocean Resources",pages:31},
+ {subject:"Geography",part:"Geography Part 2",name:"Coral Reefs and Indian Ocean",pages:13},
+ // Geography Part 3
+ {subject:"Geography",part:"Geography Part 3",name:"India: Physical Formation, Physiography, Drainage",pages:62},
+ {subject:"Geography",part:"Geography Part 3",name:"Climate of India",pages:32},
+ {subject:"Geography",part:"Geography Part 3",name:"El Nino, La Nina, ENSO & Misc Topics",pages:21},
+ {subject:"Geography",part:"Geography Part 3",name:"Indian Agriculture",pages:36},
+ // Geography Part 4
+ {subject:"Geography",part:"Geography Part 4",name:"Types of Irrigation and Irrigation Systems",pages:22},
+ {subject:"Geography",part:"Geography Part 4",name:"Distribution of Key Natural Resources",pages:32},
+ {subject:"Geography",part:"Geography Part 4",name:"Mineral Resources & Manufacturing Industries",pages:43},
+ {subject:"Geography",part:"Geography Part 4",name:"Transport, Communication & International Trade",pages:49},
+ {subject:"Geography",part:"Geography Part 4",name:"Location of Industries",pages:24},
+
+ // Modern Indian History Part 1
+ {subject:"Modern History",part:"MIH Part 1",name:"India in the 18th Century",pages:51},
+ {subject:"Modern History",part:"MIH Part 1",name:"Indian Renaissance and Reform Movements",pages:21},
+ {subject:"Modern History",part:"MIH Part 1",name:"Early Uprisings and Revolt of 1857",pages:26},
+ {subject:"Modern History",part:"MIH Part 1",name:"Rise of the Indian National Movement",pages:56},
+ {subject:"Modern History",part:"MIH Part 1",name:"The Beginning of the Gandhian Era",pages:69},
+ // MIH Part 2
+ {subject:"Modern History",part:"MIH Part 2",name:"The National Movement in the 1940s",pages:21},
+ {subject:"Modern History",part:"MIH Part 2",name:"Post War National Upsurge",pages:16},
+ {subject:"Modern History",part:"MIH Part 2",name:"Contribution of Various Sections",pages:34},
+
+ // World History Part 1
+ {subject:"World History",part:"WH Part 1",name:"Feudalism, Church, Modern Era, Glorious Revolution",pages:9},
+ {subject:"World History",part:"WH Part 1",name:"American Revolution",pages:4},
+ {subject:"World History",part:"WH Part 1",name:"French Revolution and Rise of Napoleon",pages:4},
+ {subject:"World History",part:"WH Part 1",name:"Nationalism: Rise and Impact",pages:2},
+ {subject:"World History",part:"WH Part 1",name:"Unification of Germany and Italy",pages:3},
+ {subject:"World History",part:"WH Part 1",name:"Industrial Revolution",pages:5},
+ {subject:"World History",part:"WH Part 1",name:"Colonialism and Imperialism",pages:26},
+ {subject:"World History",part:"WH Part 1",name:"World War 1 and Preceding Events",pages:8},
+ {subject:"World History",part:"WH Part 1",name:"Impact of WW1 and League of Nations",pages:8},
+ {subject:"World History",part:"WH Part 1",name:"Events from 1919–39",pages:18},
+ // World History Part 2
+ {subject:"World History",part:"WH Part 2",name:"World War 2 and its Impact",pages:14},
+ {subject:"World History",part:"WH Part 2",name:"Socio-Economic Systems: Russia, India, China",pages:39},
+ {subject:"World History",part:"WH Part 2",name:"Italy: Rise of Mussolini and Fascism",pages:5},
+ {subject:"World History",part:"WH Part 2",name:"Germany and Rise of Hitler",pages:7},
+ {subject:"World History",part:"WH Part 2",name:"Nazism and Fascism",pages:6},
+ {subject:"World History",part:"WH Part 2",name:"Cold War",pages:34},
+ {subject:"World History",part:"WH Part 2",name:"Europe after 1945 and Decolonisation",pages:40},
+ {subject:"World History",part:"WH Part 2",name:"Non-Aligned Movement (NAM)",pages:6},
+ {subject:"World History",part:"WH Part 2",name:"South Africa and Apartheid",pages:11},
+
+ // Post-Independence India
+ {subject:"Post-Independence India",part:"Independence India",name:"Nation Building and Consolidation",pages:11},
+ {subject:"Post-Independence India",part:"Independence India",name:"Democratisation: Process & Achievements",pages:5},
+ {subject:"Post-Independence India",part:"Independence India",name:"Economic Development",pages:10},
+ {subject:"Post-Independence India",part:"Independence India",name:"India's External Relations",pages:5},
+ {subject:"Post-Independence India",part:"Independence India",name:"The Crisis of Democratic Order",pages:5},
+ {subject:"Post-Independence India",part:"Independence India",name:"Regional Discontent and its Solution",pages:6},
+ {subject:"Post-Independence India",part:"Independence India",name:"Reorganization of the States",pages:4},
+ {subject:"Post-Independence India",part:"Independence India",name:"Contemporary Developments",pages:4},
+ {subject:"Post-Independence India",part:"Independence India",name:"Popular Movements",pages:4},
+
+ // Art & Culture
+ {subject:"Art & Culture",part:"Art & Culture",name:"Architecture",pages:30},
+ {subject:"Art & Culture",part:"Art & Culture",name:"Indian Classical Dances",pages:13},
+ {subject:"Art & Culture",part:"Art & Culture",name:"Indian Painting",pages:12},
+ {subject:"Art & Culture",part:"Art & Culture",name:"Indian Theatre",pages:6},
+ {subject:"Art & Culture",part:"Art & Culture",name:"The Great Scientists from India",pages:3},
+ {subject:"Art & Culture",part:"Art & Culture",name:"The Religion in India",pages:5},
+ {subject:"Art & Culture",part:"Art & Culture",name:"Folk and Tribal Art of India",pages:5},
+ {subject:"Art & Culture",part:"Art & Culture",name:"Language and Literature",pages:5},
+];
+
+const SUBJECT_ORDER = ["Economy","Geography","Modern History","World History","Post-Independence India","Art & Culture"];
+const TAG_CLASS = {"Economy":"economy","Geography":"geography","Modern History":"mih","World History":"wh","Post-Independence India":"pii","Art & Culture":"art"};
+const PAGES_PER_SESSION = 16;
+const PRELIMS_DATE = new Date("2027-05-23T00:00:00");
+const MAINS_DATE = new Date("2027-08-20T00:00:00");
+
+/* ---------- Build the session queue (one entry per ~16 pages of a chapter) ---------- */
+function buildQueues(){
+  const queues = {};
+  SUBJECT_ORDER.forEach(s=>queues[s]=[]);
+  CHAPTERS.forEach(ch=>{
+    const sessions = Math.max(1, Math.ceil(ch.pages / PAGES_PER_SESSION));
+    for(let i=1;i<=sessions;i++){
+      queues[ch.subject].push({
+        subject:ch.subject, part:ch.part, chapter:ch.name,
+        sessionIndex:i, totalSessions:sessions, revision:false
+      });
+    }
+  });
+  return queues;
+}
+
+/* ---------- State ---------- */
+let state = null;
+const STORAGE_KEY = "plan-state-v1";
+
+async function loadState(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if(res && res.value){
+      state = JSON.parse(res.value);
+      return;
+    }
+  }catch(e){ /* not found */ }
+  state = {
+    startDate: new Date().toISOString().slice(0,10),
+    dayIndex: 0,
+    queues: buildQueues(),
+    totalChaptersDone: {}, // subject -> count of unique chapters fully completed
+    completedLog: [],      // {day, subject, chapter, sessionIndex, totalSessions}
+    weeklyScores: [],      // {week, avgScore, weakTopics:[]}
+    pendingTestTopics: null
+  };
+  await saveState();
+}
+async function saveState(){
+  try{ await window.storage.set(STORAGE_KEY, JSON.stringify(state), false); }
+  catch(e){ console.error("save failed", e); }
+}
+
+/* ---------- Scheduling: figure out which queue item corresponds to "today" ---------- */
+// Sessions per week: 6 study days (index 0-5 within week) + 1 test/revision day (index 6).
+function isTestDay(dayIdx){ return dayIdx % 7 === 6; }
+
+// Pull today's item without mutating queues permanently until marked complete.
+let rotationPointer = 0;
+let lastPeekedSubject = null;
+function peekNextStudyItem(){
+  // round robin across subjects, skipping empty queues
+  for(let tries=0; tries<SUBJECT_ORDER.length; tries++){
+    const subj = SUBJECT_ORDER[(rotationPointer+tries)%SUBJECT_ORDER.length];
+    if(state.queues[subj].length>0){
+      rotationPointer = (rotationPointer+tries+1)%SUBJECT_ORDER.length;
+      lastPeekedSubject = subj;
+      return state.queues[subj][0];
+    }
+  }
+  lastPeekedSubject = null;
+  return null; // all done!
+}
+
+function daysBetween(a,b){ return Math.ceil((b-a)/(1000*60*60*24)); }
+
+/* ---------- Rendering ---------- */
+function renderCountdowns(){
+  const today = new Date();
+  document.getElementById('cd-prelims').textContent = Math.max(0,daysBetween(today,PRELIMS_DATE));
+  document.getElementById('cd-mains').textContent = Math.max(0,daysBetween(today,MAINS_DATE));
+}
+
+function renderToday(){
+  const body = document.getElementById('today-body');
+  const testCard = document.getElementById('test-card');
+
+  if(isTestDay(state.dayIndex)){
+    testCard.style.display = 'block';
+    body.innerHTML = `<div class="day-label">Day ${state.dayIndex+1} · Test & Revision Day</div>
+      <div class="today-topic">Weekly self-test below</div>
+      <div class="today-source">Rate what you studied this week, then move to next week's plan.</div>`;
+    renderWeeklyTestPanel();
+    return;
+  }
+  testCard.style.display = 'none';
+
+  const item = peekNextStudyItem();
+  if(!item){
+    body.innerHTML = `<div class="today-topic">🎉 Phase 1 material complete</div>
+      <p class="empty-note">You've worked through every chapter across Economy, Geography, Modern History, World History, Post-Independence India and Art & Culture. Time to move into revision cycles, add Polity / Science & Tech / Environment / CSAT / Current Affairs material, and start full-length mocks.</p>`;
+    return;
+  }
+  const tagClass = TAG_CLASS[item.subject];
+  const sessLabel = item.totalSessions>1 ? ` (part ${item.sessionIndex}/${item.totalSessions})` : "";
+  body.innerHTML = `
+    <div class="day-label">Day ${state.dayIndex+1}</div>
+    <span class="tag ${tagClass}${item.revision?' revision':''}">${item.revision?'REVISION · ':''}${item.subject}</span>
+    <div class="today-topic">${item.chapter}${sessLabel}</div>
+    <div class="today-source">Source: ${item.part}</div>
+    <button class="btn" onclick="completeToday()">Mark Complete → Next Day</button>
+  `;
+}
+
+async function completeToday(){
+  if(isTestDay(state.dayIndex)) return;
+  if(!lastPeekedSubject) return;
+  const head = state.queues[lastPeekedSubject].shift();
+  state.completedLog.push({day:state.dayIndex, subject:head.subject, chapter:head.chapter, sessionIndex:head.sessionIndex, totalSessions:head.totalSessions});
+  state.dayIndex += 1;
+  await saveState();
+  renderAll();
+}
+
+function renderWeek(){
+  const row = document.getElementById('week-row');
+  row.innerHTML = "";
+  const weekStart = state.dayIndex - (state.dayIndex%7);
+  for(let i=0;i<7;i++){
+    const dIdx = weekStart+i;
+    const chip = document.createElement('div');
+    let cls = "week-chip";
+    let sLabel = "";
+    if(dIdx < state.dayIndex) { cls += " done"; sLabel = "done"; }
+    else if(dIdx === state.dayIndex) cls += " current";
+    if(isTestDay(dIdx)){ cls += " test"; sLabel = "test"; }
+    chip.className = cls;
+    chip.innerHTML = `<span class="d">Day ${dIdx+1}</span><span class="s">${isTestDay(dIdx) ? 'Test' : (dIdx<state.dayIndex?'Done':'Study')}</span>`;
+    row.appendChild(chip);
+  }
+}
+
+function renderProgress(){
+  const body = document.getElementById('progress-body');
+  body.innerHTML = "";
+  SUBJECT_ORDER.forEach(subj=>{
+    const totalSessions = CHAPTERS.filter(c=>c.subject===subj).reduce((a,c)=>a+Math.max(1,Math.ceil(c.pages/PAGES_PER_SESSION)),0);
+    const doneSessions = state.completedLog.filter(l=>l.subject===subj).length;
+    const pct = totalSessions? Math.min(100, Math.round(100*doneSessions/totalSessions)) : 0;
+    const div = document.createElement('div');
+    div.className = "progress-row";
+    div.innerHTML = `<div class="lbl"><span>${subj}</span><b>${pct}%</b></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>`;
+    body.appendChild(div);
+  });
+}
+
+function renderHistory(){
+  const body = document.getElementById('history-body');
+  if(!state.weeklyScores.length){
+    body.innerHTML = `<p class="empty-note">No test scores yet — your first Sunday test will start the chart.</p>`;
+    return;
+  }
+  const row = document.createElement('div');
+  row.className = "history-bar-row";
+  state.weeklyScores.slice(-8).forEach(w=>{
+    const col = document.createElement('div');
+    col.className = "hist-col";
+    const h = Math.max(6, w.avgScore) ;
+    col.innerHTML = `<div class="val">${w.avgScore}</div><div class="bar" style="height:${h}%"></div><div class="wk">Wk ${w.week}</div>`;
+    row.appendChild(col);
+  });
+  body.innerHTML = "";
+  body.appendChild(row);
+  if(state.weeklyScores.length){
+    const last = state.weeklyScores[state.weeklyScores.length-1];
+    if(last.weakTopics.length){
+      const p = document.createElement('div');
+      p.style.marginTop = "10px";
+      p.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Flagged for revision (last test):</div>` +
+        last.weakTopics.map(t=>`<span class="weak-pill">${t}</span>`).join("");
+      body.appendChild(p);
+    }
+  }
+}
+
+function renderWeeklyTestPanel(){
+  // gather distinct chapters from the last 6 days (this week's study days)
+  const weekStart = state.dayIndex - (state.dayIndex%7);
+  const thisWeekLog = state.completedLog.filter(l=>l.day>=weekStart && l.day<state.dayIndex);
+  const seen = {};
+  thisWeekLog.forEach(l=>{ seen[l.subject+"::"+l.chapter] = {subject:l.subject, chapter:l.chapter}; });
+  const topics = Object.values(seen);
+  const container = document.getElementById('test-topics');
+  if(!topics.length){
+    container.innerHTML = `<p class="empty-note">No new topics logged this week (maybe a light week, or you're re-testing). You can still submit to move forward.</p>`;
+    state.pendingTestTopics = [];
+    return;
+  }
+  state.pendingTestTopics = topics;
+  container.innerHTML = topics.map((t,i)=>`
+    <div class="test-topic">
+      <div class="name"><span class="tag ${TAG_CLASS[t.subject]}" style="margin-right:8px;">${t.subject}</span>${t.chapter}</div>
+      <div>
+        <input type="range" min="0" max="100" value="70" id="score-${i}" oninput="document.getElementById('scoreval-${i}').textContent=this.value">
+        <span class="score-val" id="scoreval-${i}">70</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function submitWeeklyTest(){
+  const topics = state.pendingTestTopics || [];
+  let total = 0;
+  const weak = [];
+  topics.forEach((t,i)=>{
+    const val = parseInt(document.getElementById(`score-${i}`).value,10);
+    total += val;
+    if(val < 60){
+      weak.push(t.chapter);
+      // requeue as a revision session at the FRONT of that subject's queue
+      state.queues[t.subject].unshift({
+        subject:t.subject, part:"revision", chapter:t.chapter,
+        sessionIndex:1, totalSessions:1, revision:true
+      });
+    }
+  });
+  const avg = topics.length ? Math.round(total/topics.length) : null;
+  const weekNum = Math.floor(state.dayIndex/7)+1;
+  if(avg !== null){
+    state.weeklyScores.push({week:weekNum, avgScore:avg, weakTopics:weak});
+  }
+  state.dayIndex += 1; // move past the test day
+  await saveState();
+  renderAll();
+}
+
+async function resetAll(){
+  if(!confirm("This clears all saved progress and test scores. Continue?")) return;
+  try{ await window.storage.delete(STORAGE_KEY, false); }catch(e){}
+  await loadState();
+  renderAll();
+}
+
+function renderAll(){
+  renderCountdowns();
+  renderToday();
+  renderWeek();
+  renderProgress();
+  renderHistory();
+}
+
+(async function init(){
+  await loadState();
+  renderAll();
+})();
+</script>
+</body>
+</html>
